@@ -1,0 +1,12 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import useCart from "../hooks/useCart";
+import useAuth from "../hooks/useAuth";
+import api from "../api/axios";
+export default function Cart() {
+  const {items,updateQty,remove,clear}=useCart(),{user}=useAuth(),navigate=useNavigate();
+  const [address,setAddress]=useState(""),[phone,setPhone]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+  const total=items.reduce((s,x)=>s+x.price*x.quantity,0);
+  const checkout=async e=>{e.preventDefault();if(!user)return navigate("/login");setBusy(true);setError("");try{await api.post("/orders",{items:items.map(x=>({foodId:x._id,quantity:x.quantity})),deliveryAddress:address,phone});clear();navigate("/orders");}catch(err){setError(err.response?.data?.message||"Could not place order");}finally{setBusy(false);}};
+  return <div className="mx-auto max-w-4xl px-4 py-10"><h1 className="mb-6 text-3xl font-black">Your Cart</h1>{!items.length?<p>Your cart is empty. <Link to="/menu" className="text-orange-600">Browse menu</Link></p>:<div className="grid gap-8 md:grid-cols-2"><div className="space-y-4">{items.map(x=><div key={x._id} className="flex items-center gap-3 rounded-xl bg-white p-3"><img src={x.image} className="h-20 w-20 rounded-lg object-cover"/><div className="min-w-0 flex-1"><b>{x.name}</b><p className="text-orange-600">৳{x.price}</p><div className="mt-1 flex items-center gap-2"><button onClick={()=>updateQty(x._id,x.quantity-1)} className="rounded border px-2">-</button>{x.quantity}<button onClick={()=>updateQty(x._id,x.quantity+1)} className="rounded border px-2">+</button><button onClick={()=>remove(x._id)} className="ml-auto text-sm text-red-600">Remove</button></div></div></div>)}</div><form onSubmit={checkout} className="h-fit rounded-xl bg-white p-5 shadow-sm"><h2 className="text-xl font-bold">Checkout</h2><p className="my-4 text-2xl font-black text-orange-600">Total: ৳{total}</p>{error&&<p className="mb-3 text-sm text-red-600">{error}</p>}<textarea required minLength={5} value={address} onChange={e=>setAddress(e.target.value)} placeholder="Delivery address" className="mb-3 w-full rounded-lg border p-3"/><input required value={phone} onChange={e=>setPhone(e.target.value)} placeholder="Phone number" className="mb-4 w-full rounded-lg border p-3"/><button disabled={busy} className="w-full rounded-lg bg-orange-600 p-3 font-bold text-white">{busy?"Placing order...":"Place order (Cash on delivery)"}</button></form></div>}</div>;
+}
